@@ -1,0 +1,23 @@
+Document Name,Folder,Country/Region,Authority,Category,Industry,Year,Filename
+EU_AI_Act,eu_ai_act,European Union,European Parliament,AI Regulation,AI,2024,EU_AI_Act.pdf
+GDPR,gdpr,European Union,European Parliament,Privacy Regulation,All,2016,GDPR.pdf
+EU_Data_Act,data_act,European Union,European Parliament,Data Regulation,All,2023,EU_Data_Act.pdf
+Data_Governance_Act,data_governance_act,European Union,European Parliament,Data Governance,All,2022,Data_Governance_Act.pdf
+NIS2_Directive,nis2,European Union,European Parliament,Cybersecurity,All,2022,NIS2_Directive.pdf
+Federal_Data_Protection_Act_BDSG,bdsg,Germany,Federal Ministry of Justice,Privacy Law,All,2021,BDSG_Germany.pdf
+BfDI_AI_Guidance,bfdi_guidance,Germany,BfDI,AI Guidance,AI,2025,BfDI_AI_Guidance.pdf
+BSI_AI_Security_Guide,bsi_security,Germany,BSI,AI Security,AI,2023,BSI_AI_Security_Guide.pdf
+BSI_AI_Security_Fundamentals,bsi_security,Germany,BSI,AI Security,AI,2022,BSI_AI_Security_Fundamentals.pdf
+BSI_Symbolic_Hybrid_AI_Security,bsi_security,Germany,BSI,AI Security,AI,2022,BSI_Symbolic_Hybrid_AI_Security.pdf
+NIST_AI_RMF,nist_ai_rmf,United States,NIST,AI Risk Management Framework,AI,2023,NIST_AI_RMF_1_0.pdf
+OECD_AI_Principles,oecd_ai,OECD,OECD,AI Principles,AI,2025,OECD_AI_Principles.pdf
+India_DPDP_Act_2023,india_dpdp,India,Government of India,Privacy Law,All,2023,India_DPDP_Act_2023.pdf
+UAE_PDPL,uae_pdpl,United Arab Emirates,UAE Government,Privacy Law,All,2021,UAE_PDPL.pdf
+Saudi_PDPL_Summary,saudi_pdpl,Saudi Arabia,SDAIA,Privacy Law,All,2023,Saudi_PDPL_Summary.pdf
+Qatar_Privacy_Law,qatar_privacy_law,Qatar,Government of Qatar,Privacy Law,All,2016,Qatar_Privacy_Law.pdf
+DPIA_Guidelines,edpb_guidelines,European Union,EDPB,Guidelines,AI & Privacy,2017,DPIA_Guidelines.pdf
+Transparency_Guidelines,edpb_guidelines,European Union,EDPB,Guidelines,AI & Privacy,2018,Transparency_Guidelines.pdf
+Breach_Notification_Guidelines,edpb_guidelines,European Union,EDPB,Guidelines,AI & Privacy,2022,Breach_Notification_Guidelines.pdf
+Data_Portability_Guidelines,edpb_guidelines,European Union,EDPB,Guidelines,AI & Privacy,2017,Data_Portability_Guidelines.pdf
+DPO_Guidelines,edpb_guidelines,European Union,EDPB,Guidelines,AI & Privacy,2017,DPO_Guidelines.pdf
+Automated_Decision_Profiling_Guidelines,edpb_guidelines,European Union,EDPB,Guidelines,AI & Privacy,2018,Automated_Decision_Profiling.pdf
