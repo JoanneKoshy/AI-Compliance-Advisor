@@ -48,3 +48,20 @@ export async function downloadPdf(description) {
   a.click();
   window.URL.revokeObjectURL(url);
 }
+
+export async function uploadDocument(file, metadata) {
+  const formData = new FormData();
+  formData.append("file", file);
+  formData.append("document_name", metadata.documentName);
+  formData.append("country_region", metadata.countryRegion);
+  formData.append("authority", metadata.authority);
+  formData.append("category", metadata.category);
+  formData.append("industry", metadata.industry);
+  formData.append("year", metadata.year);
+
+  const res = await fetch(`${BASE_URL}/documents/upload`, {
+    method: "POST",
+    body: formData,
+  });
+  return res.json();
+}

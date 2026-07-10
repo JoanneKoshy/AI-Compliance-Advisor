@@ -128,3 +128,11 @@ if __name__ == "__main__":
         print(f"[{r['metadata']['document_name']}] combined={r['combined_score']} vec={r['vector_score']} kw={r['keyword_score']}")
         print(r["text"][:150])
         print("---")
+
+def reset_corpus_cache():
+    """Call after adding new documents so the next search reloads the full corpus."""
+    _corpus_cache["bm25"] = None
+    _corpus_cache["ids"] = []
+    _corpus_cache["documents"] = []
+    _corpus_cache["metadatas"] = []
+    _corpus_cache["tokenized"] = []

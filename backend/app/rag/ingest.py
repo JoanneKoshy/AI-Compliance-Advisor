@@ -54,6 +54,42 @@ def embed_text(text: str) -> list[float]:
     return response.data[0].embedding
 
 
+def ingest_single_document(pdf_path: Path, doc: DocumentMetadata) -> int:
+    """
+    Ingests ONE document into Chroma. Returns number of chunks created.
+    Reused by both the full batch ingest and the on-demand upload endpoint.
+    """
+    text = extract_text(pdf_path)
+    if not text.strip():
+        return 0
+
+    chunks = chunk_text(text, settings.chunk_size, settings.chunk_overlap)
+
+    ids, embeddings, documents, metadatas = [], [], [], []
+    for i, chunk in enumerate(chunks):
+        chunk_id = f"{doc.folder}_{doc.filename}_{i}"
+        embedding = embed_text(chunk)
+
+        ids.append(chunk_id)
+        embeddings.append(embedding)
+        documents.append(chunk)
+        metadatas.append({
+            "document_name": doc.document_name,
+            "folder": doc.folder,
+            "country_region": doc.country_region,
+            "authority": doc.authority,
+            "category": doc.category,
+            "industry": doc.industry,
+            "year": doc.year,
+            "filename": doc.filename,
+            "chunk_index": i,
+            "source_path": str(pdf_path),
+        })
+
+    collection.add(ids=ids, embeddings=embeddings, documents=documents, metadatas=metadatas)
+    return len(chunks)
+
+
 def run_ingest() -> IngestResult:
     metadata_rows = load_metadata()
     documents_found = 0
@@ -70,43 +106,13 @@ def run_ingest() -> IngestResult:
         documents_found += 1
         print(f"Processing: {doc.document_name} ({pdf_path.name})")
 
-        text = extract_text(pdf_path)
-        if not text.strip():
+        chunk_count = ingest_single_document(pdf_path, doc)
+        if chunk_count == 0:
             print(f"  WARNING: no extractable text in {pdf_path.name} (likely scanned image PDF)")
             continue
 
-        chunks = chunk_text(text, settings.chunk_size, settings.chunk_overlap)
-
-        ids, embeddings, documents, metadatas = [], [], [], []
-
-        for i, chunk in enumerate(chunks):
-            chunk_id = f"{doc.folder}_{doc.filename}_{i}"
-            embedding = embed_text(chunk)
-
-            ids.append(chunk_id)
-            embeddings.append(embedding)
-            documents.append(chunk)
-            metadatas.append({
-                "document_name": doc.document_name,
-                "folder": doc.folder,
-                "country_region": doc.country_region,
-                "authority": doc.authority,
-                "category": doc.category,
-                "industry": doc.industry,
-                "year": doc.year,
-                "filename": doc.filename,
-                "chunk_index": i,
-                "source_path": str(pdf_path),
-            })
-
-        collection.add(
-            ids=ids,
-            embeddings=embeddings,
-            documents=documents,
-            metadatas=metadatas,
-        )
-        total_chunks += len(chunks)
-        print(f"  -> {len(chunks)} chunks embedded and stored")
+        total_chunks += chunk_count
+        print(f"  -> {chunk_count} chunks embedded and stored")
 
     result = IngestResult(
         total_documents_expected=len(metadata_rows),

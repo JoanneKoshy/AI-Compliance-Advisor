@@ -4,8 +4,6 @@ Rule-based (not LLM) — maps a project profile to applicable jurisdictions and 
 which are then used as metadata filters in the Hybrid RAG retrieval step.
 """
 
-# Maps geography keywords (as an LLM might phrase them) to the EXACT
-# country_region values used in your metadata CSV.
 GEOGRAPHY_TO_REGION = {
     "eu": "European Union",
     "european union": "European Union",
@@ -23,33 +21,37 @@ GEOGRAPHY_TO_REGION = {
     "oecd": "OECD",
 }
 
+# EU member states in our knowledge base — if a project mentions one of these,
+# EU-level regulations (GDPR, EU AI Act, NIS2, EU Data Act, etc.) also apply.
+EU_MEMBER_STATES = {"Germany"}
+
 KEYWORD_TO_CATEGORY = {
-    "ai": ["AI Regulation", "AI Governance", "Guidelines"],
+    "ai": ["AI Regulation", "AI Governance", "Guidelines", "AI Security", "AI Guidance", "AI Principles", "AI Risk Management Framework"],
     "biometric": ["Privacy Law", "AI Security"],
     "facial recognition": ["Privacy Law", "AI Security"],
     "credit": ["Privacy Law", "AI Regulation"],
     "hiring": ["AI Regulation", "Privacy Law"],
     "recruitment": ["AI Regulation", "Privacy Law"],
+    "cv": ["Privacy Law"],
+    "resume": ["Privacy Law"],
     "health": ["Privacy Law"],
     "financial": ["Privacy Law", "Cybersecurity"],
     "security": ["Cybersecurity", "AI Security"],
     "cyber": ["Cybersecurity"],
     "data": ["Privacy Law", "Data Governance"],
+    "personal data": ["Privacy Law"],
 }
 
 
 def determine_applicable_regions(geography: list[str]) -> list[str]:
-    """
-    Given profile geography list, return matching country_region values that
-    ACTUALLY EXIST in the metadata CSV. Returns [] if nothing matches (caller
-    should then fall back to unfiltered search rather than using a fake region).
-    """
     regions = set()
     for g in geography:
         g_lower = g.lower().strip()
         for key, region in GEOGRAPHY_TO_REGION.items():
             if key in g_lower:
                 regions.add(region)
+                if region in EU_MEMBER_STATES:
+                    regions.add("European Union")
     return list(regions)
 
 
@@ -79,10 +81,10 @@ def determine_applicability(profile: dict) -> dict:
 
 if __name__ == "__main__":
     test_profile = {
-        "industry": "Fintech",
-        "data_types": ["financial history", "biometric data"],
-        "geography": ["EU", "India"],
-        "ai_system_type": "credit scoring",
+        "industry": "HR",
+        "data_types": ["CVs", "personal data"],
+        "geography": ["Germany", "India"],
+        "ai_system_type": "hiring tool",
         "risk_level": "high",
     }
     print(determine_applicability(test_profile))

@@ -1,4 +1,4 @@
-﻿from fastapi import FastAPI
+﻿from fastapi import FastAPI, UploadFile, File, Form
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
@@ -9,6 +9,7 @@ import uuid
 from app.core.pipeline import run_pipeline
 from app.core.knowledge_base import list_laws, get_law_summary, ask_about_law, get_filter_options
 from app.core.dashboard import get_dashboard_stats
+from app.core.document_upload import upload_document
 from app.reports.pdf_generator import generate_pdf_report
 from app.config import settings
 
@@ -59,8 +60,9 @@ async def get_laws(
     country: Optional[str] = None,
     industry: Optional[str] = None,
     category: Optional[str] = None,
+    ai_capability: Optional[str] = None,
 ):
-    return list_laws(keyword=keyword, country=country, industry=industry, category=category)
+    return list_laws(keyword=keyword, country=country, industry=industry, category=category, ai_capability=ai_capability)
 
 
 @app.get("/laws/filter-options")
@@ -81,3 +83,27 @@ async def law_ask(document_name: str, request: QuestionRequest):
 @app.get("/dashboard")
 async def dashboard():
     return get_dashboard_stats()
+
+
+@app.post("/documents/upload")
+async def upload(
+    file: UploadFile = File(...),
+    document_name: str = Form(...),
+    country_region: str = Form(...),
+    authority: str = Form(...),
+    category: str = Form(...),
+    industry: str = Form(...),
+    year: int = Form(...),
+):
+    file_bytes = await file.read()
+    result = upload_document(
+        file_bytes=file_bytes,
+        original_filename=file.filename,
+        document_name=document_name,
+        country_region=country_region,
+        authority=authority,
+        category=category,
+        industry=industry,
+        year=year,
+    )
+    return result

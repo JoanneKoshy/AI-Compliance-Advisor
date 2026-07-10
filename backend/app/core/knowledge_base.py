@@ -43,6 +43,29 @@ Respond ONLY in valid JSON, no markdown fences:
 }
 """
 
+# Rule-based AI capability tagging — derived from category/document name/authority,
+# no LLM call needed. Same pattern as the rules engine.
+CAPABILITY_KEYWORDS = {
+    "facial recognition": ["biometric", "facial"],
+    "biometric verification": ["biometric"],
+    "credit scoring": ["credit", "financial", "fintech"],
+    "hiring / hr screening": ["hiring", "recruitment", "hr", "employment"],
+    "automated decision-making": ["ai regulation", "ai act", "automated", "decision"],
+    "cybersecurity": ["cyber", "security", "nis2"],
+    "ai risk management": ["risk management", "rmf", "ai security", "ai guidance", "ai principles"],
+    "data governance": ["data governance", "data act"],
+    "general privacy / data protection": ["privacy", "data protection", "pdpl", "dpdp", "gdpr", "bdsg"],
+}
+
+
+def determine_ai_capabilities(document_name: str, category: str, authority: str) -> list[str]:
+    text = f"{document_name} {category} {authority}".lower()
+    tags = []
+    for tag, keywords in CAPABILITY_KEYWORDS.items():
+        if any(kw in text for kw in keywords):
+            tags.append(tag)
+    return tags or ["general / uncategorized"]
+
 
 def _get_all_metadata() -> list[dict]:
     data = collection.get(include=["metadatas"])
@@ -50,6 +73,7 @@ def _get_all_metadata() -> list[dict]:
     for meta in data["metadatas"]:
         name = meta["document_name"]
         if name not in seen:
+            capabilities = determine_ai_capabilities(name, meta["category"], meta["authority"])
             seen[name] = {
                 "document_name": name,
                 "country_region": meta["country_region"],
@@ -57,6 +81,7 @@ def _get_all_metadata() -> list[dict]:
                 "authority": meta["authority"],
                 "industry": meta["industry"],
                 "year": meta["year"],
+                "ai_capabilities": capabilities,
             }
     return list(seen.values())
 
@@ -66,6 +91,7 @@ def list_laws(
     country: str | None = None,
     industry: str | None = None,
     category: str | None = None,
+    ai_capability: str | None = None,
 ) -> list[dict]:
     laws = _get_all_metadata()
 
@@ -75,6 +101,8 @@ def list_laws(
         laws = [l for l in laws if industry.lower() in l["industry"].lower()]
     if category:
         laws = [l for l in laws if l["category"].lower() == category.lower()]
+    if ai_capability:
+        laws = [l for l in laws if ai_capability.lower() in [c.lower() for c in l["ai_capabilities"]]]
     if keyword:
         kw = keyword.lower()
         laws = [
@@ -84,23 +112,26 @@ def list_laws(
             or kw in l["category"].lower()
             or kw in l["industry"].lower()
             or kw in l["country_region"].lower()
+            or any(kw in c.lower() for c in l["ai_capabilities"])
         ]
 
     return sorted(laws, key=lambda d: d["document_name"])
 
 
 def get_filter_options() -> dict:
-    """Distinct values for building dropdown filters in the UI."""
     laws = _get_all_metadata()
+    all_capabilities = set()
+    for l in laws:
+        all_capabilities.update(l["ai_capabilities"])
     return {
         "countries": sorted(set(l["country_region"] for l in laws)),
         "industries": sorted(set(l["industry"] for l in laws)),
         "categories": sorted(set(l["category"] for l in laws)),
+        "ai_capabilities": sorted(all_capabilities),
     }
 
 
 def _find_related_regulations(document_name: str) -> list[dict]:
-    """Code-based (not LLM) — other docs sharing category or country_region."""
     laws = _get_all_metadata()
     current = next((l for l in laws if l["document_name"] == document_name), None)
     if not current:
@@ -149,6 +180,9 @@ def get_law_summary(document_name: str) -> dict:
         "authority": metas[0]["authority"] if metas else None,
         "note": "Refer to the official publication from the issuing authority for the authoritative legal text.",
     }
+    summary["ai_capabilities"] = determine_ai_capabilities(
+        document_name, metas[0]["category"] if metas else "", metas[0]["authority"] if metas else ""
+    )
     _summary_cache[document_name] = summary
     return summary
 

@@ -1,16 +1,19 @@
 ﻿import { useEffect, useState, useCallback } from "react";
 import { fetchLawSummary, askAboutLaw } from "../api";
+import UploadModal from "./UploadModal";
 
 const BASE_URL = "http://127.0.0.1:8000";
 
 export default function KnowledgeBase() {
   const [laws, setLaws] = useState([]);
-  const [filterOptions, setFilterOptions] = useState({ countries: [], industries: [], categories: [] });
+  const [filterOptions, setFilterOptions] = useState({ countries: [], industries: [], categories: [], ai_capabilities: [] });
   const [keyword, setKeyword] = useState("");
   const [country, setCountry] = useState("");
   const [industry, setIndustry] = useState("");
   const [category, setCategory] = useState("");
+  const [aiCapability, setAiCapability] = useState("");
   const [loadingLaws, setLoadingLaws] = useState(true);
+  const [showUpload, setShowUpload] = useState(false);
 
   const [selectedLaw, setSelectedLaw] = useState(null);
   const [summary, setSummary] = useState(null);
@@ -30,18 +33,24 @@ export default function KnowledgeBase() {
     if (country) params.append("country", country);
     if (industry) params.append("industry", industry);
     if (category) params.append("category", category);
+    if (aiCapability) params.append("ai_capability", aiCapability);
 
     fetch(`${BASE_URL}/laws?${params.toString()}`)
       .then(r => r.json())
       .then(setLaws)
       .catch(console.error)
       .finally(() => setLoadingLaws(false));
-  }, [keyword, country, industry, category]);
+  }, [keyword, country, industry, category, aiCapability]);
 
   useEffect(() => {
     const timeout = setTimeout(loadLaws, 300);
     return () => clearTimeout(timeout);
   }, [loadLaws]);
+
+  function refreshAfterUpload() {
+    loadLaws();
+    fetch(`${BASE_URL}/laws/filter-options`).then(r => r.json()).then(setFilterOptions).catch(console.error);
+  }
 
   async function openLaw(law) {
     setSelectedLaw(law);
@@ -73,7 +82,7 @@ export default function KnowledgeBase() {
   }
 
   function clearFilters() {
-    setKeyword(""); setCountry(""); setIndustry(""); setCategory("");
+    setKeyword(""); setCountry(""); setIndustry(""); setCategory(""); setAiCapability("");
   }
 
   if (selectedLaw) {
@@ -93,6 +102,14 @@ export default function KnowledgeBase() {
             <>
               <div className="section-heading">Overview</div>
               <p style={{ fontSize: 14, lineHeight: 1.6 }}>{summary.overview}</p>
+
+              {summary.ai_capabilities?.length > 0 && (
+                <div style={{ marginBottom: 10 }}>
+                  {summary.ai_capabilities.map((c, i) => (
+                    <span key={i} className="tag tag-category" style={{ textTransform: "capitalize" }}>{c}</span>
+                  ))}
+                </div>
+              )}
 
               <div className="section-heading">Articles</div>
               <ul className="bullet-list">
@@ -167,6 +184,8 @@ export default function KnowledgeBase() {
       <h1 className="page-title">Knowledge Base</h1>
       <p className="page-subtitle">Search and browse the regulatory knowledge base</p>
 
+      <button className="upload-btn" onClick={() => setShowUpload(true)}>+ Add New Regulation</button>
+
       <div className="filter-bar">
         <input
           type="text"
@@ -186,7 +205,11 @@ export default function KnowledgeBase() {
           <option value="">All Topics</option>
           {filterOptions.categories.map(c => <option key={c} value={c}>{c}</option>)}
         </select>
-        {(keyword || country || industry || category) && (
+        <select value={aiCapability} onChange={(e) => setAiCapability(e.target.value)}>
+          <option value="">All AI Capabilities</option>
+          {filterOptions.ai_capabilities.map(c => <option key={c} value={c} style={{ textTransform: "capitalize" }}>{c}</option>)}
+        </select>
+        {(keyword || country || industry || category || aiCapability) && (
           <button className="btn-secondary" onClick={clearFilters} style={{ marginTop: 0 }}>Clear</button>
         )}
       </div>
@@ -203,6 +226,10 @@ export default function KnowledgeBase() {
           </div>
         ))}
       </div>
+
+      {showUpload && (
+        <UploadModal onClose={() => setShowUpload(false)} onSuccess={refreshAfterUpload} />
+      )}
     </div>
   );
 }
