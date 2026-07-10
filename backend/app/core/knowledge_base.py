@@ -1,4 +1,4 @@
-﻿"""Knowledge Base browser — list laws, summarize a law, and answer questions grounded to one law."""
+﻿"""Knowledge Base browser — list/search laws, summarize a law, and answer questions grounded to one law."""
 import json
 from openai import AzureOpenAI
 from app.config import settings
@@ -19,11 +19,13 @@ You are given excerpts from ONE document. Using ONLY the excerpts provided, prod
 Respond ONLY in valid JSON, no markdown fences, with this structure:
 {
   "overview": "2-3 sentence plain-English overview of what this document is and who it applies to",
-  "key_clauses": ["short description of an important clause/article", "..."],
+  "articles": ["short description of an important article/clause, cite article number if visible", "..."],
   "key_obligations": ["concrete obligation an organization must follow", "..."],
-  "penalties_or_risks": ["penalty or consequence mentioned, if any — omit list items if none found"]
+  "risk_categories": ["a category of risk this regulation addresses, e.g. 'Data breach exposure', 'Automated decision-making harm'", "..."],
+  "penalties": ["penalty or consequence mentioned, if any"]
 }
-Do not invent clauses not present in the excerpts. If excerpts are limited, keep the summary concise rather than guessing.
+Do not invent content not present in the excerpts. If excerpts are limited, keep the summary concise rather than guessing.
+If no penalties are mentioned in the excerpts, return an empty list for "penalties".
 """
 
 ASK_PROMPT = """You are a legal Q&A assistant scoped to ONE regulatory document. You are given excerpts
@@ -42,7 +44,7 @@ Respond ONLY in valid JSON, no markdown fences:
 """
 
 
-def list_laws() -> list[dict]:
+def _get_all_metadata() -> list[dict]:
     data = collection.get(include=["metadatas"])
     seen = {}
     for meta in data["metadatas"]:
@@ -56,18 +58,77 @@ def list_laws() -> list[dict]:
                 "industry": meta["industry"],
                 "year": meta["year"],
             }
-    return sorted(seen.values(), key=lambda d: d["document_name"])
+    return list(seen.values())
+
+
+def list_laws(
+    keyword: str | None = None,
+    country: str | None = None,
+    industry: str | None = None,
+    category: str | None = None,
+) -> list[dict]:
+    laws = _get_all_metadata()
+
+    if country:
+        laws = [l for l in laws if l["country_region"].lower() == country.lower()]
+    if industry:
+        laws = [l for l in laws if industry.lower() in l["industry"].lower()]
+    if category:
+        laws = [l for l in laws if l["category"].lower() == category.lower()]
+    if keyword:
+        kw = keyword.lower()
+        laws = [
+            l for l in laws
+            if kw in l["document_name"].lower()
+            or kw in l["authority"].lower()
+            or kw in l["category"].lower()
+            or kw in l["industry"].lower()
+            or kw in l["country_region"].lower()
+        ]
+
+    return sorted(laws, key=lambda d: d["document_name"])
+
+
+def get_filter_options() -> dict:
+    """Distinct values for building dropdown filters in the UI."""
+    laws = _get_all_metadata()
+    return {
+        "countries": sorted(set(l["country_region"] for l in laws)),
+        "industries": sorted(set(l["industry"] for l in laws)),
+        "categories": sorted(set(l["category"] for l in laws)),
+    }
+
+
+def _find_related_regulations(document_name: str) -> list[dict]:
+    """Code-based (not LLM) — other docs sharing category or country_region."""
+    laws = _get_all_metadata()
+    current = next((l for l in laws if l["document_name"] == document_name), None)
+    if not current:
+        return []
+
+    related = []
+    for l in laws:
+        if l["document_name"] == document_name:
+            continue
+        if l["category"] == current["category"] or l["country_region"] == current["country_region"]:
+            related.append({
+                "document_name": l["document_name"],
+                "reason": "Same category" if l["category"] == current["category"] else "Same jurisdiction",
+            })
+    return related[:5]
 
 
 def get_law_summary(document_name: str) -> dict:
     if document_name in _summary_cache:
         return _summary_cache[document_name]
 
-    data = collection.get(where={"document_name": document_name}, include=["documents"])
+    data = collection.get(where={"document_name": document_name}, include=["documents", "metadatas"])
     texts = data["documents"]
+    metas = data["metadatas"]
 
     if not texts:
-        return {"overview": "Document not found.", "key_clauses": [], "key_obligations": [], "penalties_or_risks": []}
+        return {"overview": "Document not found.", "articles": [], "key_obligations": [],
+                "risk_categories": [], "penalties": [], "related_regulations": [], "official_source": None}
 
     sample = texts[:20]
     combined = "\n\n---\n\n".join(sample)[:12000]
@@ -83,6 +144,11 @@ def get_law_summary(document_name: str) -> dict:
     )
     summary = json.loads(response.choices[0].message.content)
     summary["document_name"] = document_name
+    summary["related_regulations"] = _find_related_regulations(document_name)
+    summary["official_source"] = {
+        "authority": metas[0]["authority"] if metas else None,
+        "note": "Refer to the official publication from the issuing authority for the authoritative legal text.",
+    }
     _summary_cache[document_name] = summary
     return summary
 

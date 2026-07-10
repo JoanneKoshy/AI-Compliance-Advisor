@@ -1,8 +1,17 @@
-﻿import { useEffect, useState } from "react";
-import { fetchLaws, fetchLawSummary, askAboutLaw } from "../api";
+﻿import { useEffect, useState, useCallback } from "react";
+import { fetchLawSummary, askAboutLaw } from "../api";
+
+const BASE_URL = "http://127.0.0.1:8000";
 
 export default function KnowledgeBase() {
   const [laws, setLaws] = useState([]);
+  const [filterOptions, setFilterOptions] = useState({ countries: [], industries: [], categories: [] });
+  const [keyword, setKeyword] = useState("");
+  const [country, setCountry] = useState("");
+  const [industry, setIndustry] = useState("");
+  const [category, setCategory] = useState("");
+  const [loadingLaws, setLoadingLaws] = useState(true);
+
   const [selectedLaw, setSelectedLaw] = useState(null);
   const [summary, setSummary] = useState(null);
   const [loadingSummary, setLoadingSummary] = useState(false);
@@ -11,8 +20,28 @@ export default function KnowledgeBase() {
   const [asking, setAsking] = useState(false);
 
   useEffect(() => {
-    fetchLaws().then(setLaws).catch(console.error);
+    fetch(`${BASE_URL}/laws/filter-options`).then(r => r.json()).then(setFilterOptions).catch(console.error);
   }, []);
+
+  const loadLaws = useCallback(() => {
+    setLoadingLaws(true);
+    const params = new URLSearchParams();
+    if (keyword) params.append("keyword", keyword);
+    if (country) params.append("country", country);
+    if (industry) params.append("industry", industry);
+    if (category) params.append("category", category);
+
+    fetch(`${BASE_URL}/laws?${params.toString()}`)
+      .then(r => r.json())
+      .then(setLaws)
+      .catch(console.error)
+      .finally(() => setLoadingLaws(false));
+  }, [keyword, country, industry, category]);
+
+  useEffect(() => {
+    const timeout = setTimeout(loadLaws, 300);
+    return () => clearTimeout(timeout);
+  }, [loadLaws]);
 
   async function openLaw(law) {
     setSelectedLaw(law);
@@ -43,6 +72,10 @@ export default function KnowledgeBase() {
     }
   }
 
+  function clearFilters() {
+    setKeyword(""); setCountry(""); setIndustry(""); setCategory("");
+  }
+
   if (selectedLaw) {
     return (
       <div>
@@ -61,9 +94,9 @@ export default function KnowledgeBase() {
               <div className="section-heading">Overview</div>
               <p style={{ fontSize: 14, lineHeight: 1.6 }}>{summary.overview}</p>
 
-              <div className="section-heading">Key Clauses</div>
+              <div className="section-heading">Articles</div>
               <ul className="bullet-list">
-                {summary.key_clauses?.map((c, i) => <li key={i}>{c}</li>)}
+                {summary.articles?.map((c, i) => <li key={i}>{c}</li>)}
               </ul>
 
               <div className="section-heading">Key Obligations</div>
@@ -71,14 +104,35 @@ export default function KnowledgeBase() {
                 {summary.key_obligations?.map((o, i) => <li key={i}>{o}</li>)}
               </ul>
 
-              {summary.penalties_or_risks?.length > 0 && (
+              <div className="section-heading">Risk Categories</div>
+              <ul className="bullet-list">
+                {summary.risk_categories?.map((r, i) => <li key={i}>{r}</li>)}
+              </ul>
+
+              {summary.penalties?.length > 0 && (
                 <>
-                  <div className="section-heading">Penalties / Risks</div>
+                  <div className="section-heading">Penalties</div>
                   <ul className="bullet-list">
-                    {summary.penalties_or_risks.map((p, i) => <li key={i}>{p}</li>)}
+                    {summary.penalties.map((p, i) => <li key={i}>{p}</li>)}
                   </ul>
                 </>
               )}
+
+              <div className="section-heading">Related Regulations</div>
+              {summary.related_regulations?.length > 0 ? (
+                summary.related_regulations.map((r, i) => (
+                  <span key={i} className="related-reg-item">{r.document_name.replace(/_/g, " ")} — {r.reason}</span>
+                ))
+              ) : (
+                <p style={{ fontSize: 13.5, color: "#6b6f80" }}>No related regulations found.</p>
+              )}
+
+              <div className="section-heading">Official Source</div>
+              <div className="source-box">
+                <strong>Issuing Authority:</strong> {summary.official_source?.authority || "N/A"}
+                <br />
+                {summary.official_source?.note}
+              </div>
             </>
           )}
 
@@ -111,7 +165,35 @@ export default function KnowledgeBase() {
   return (
     <div>
       <h1 className="page-title">Knowledge Base</h1>
-      <p className="page-subtitle">{laws.length} regulatory documents loaded — click a tile to explore</p>
+      <p className="page-subtitle">Search and browse the regulatory knowledge base</p>
+
+      <div className="filter-bar">
+        <input
+          type="text"
+          placeholder="Search by keyword, authority, industry..."
+          value={keyword}
+          onChange={(e) => setKeyword(e.target.value)}
+        />
+        <select value={country} onChange={(e) => setCountry(e.target.value)}>
+          <option value="">All Countries</option>
+          {filterOptions.countries.map(c => <option key={c} value={c}>{c}</option>)}
+        </select>
+        <select value={industry} onChange={(e) => setIndustry(e.target.value)}>
+          <option value="">All Industries</option>
+          {filterOptions.industries.map(i => <option key={i} value={i}>{i}</option>)}
+        </select>
+        <select value={category} onChange={(e) => setCategory(e.target.value)}>
+          <option value="">All Topics</option>
+          {filterOptions.categories.map(c => <option key={c} value={c}>{c}</option>)}
+        </select>
+        {(keyword || country || industry || category) && (
+          <button className="btn-secondary" onClick={clearFilters} style={{ marginTop: 0 }}>Clear</button>
+        )}
+      </div>
+
+      {loadingLaws && <p className="loading-text">Loading...</p>}
+      {!loadingLaws && laws.length === 0 && <p className="no-results">No regulations match your search.</p>}
+
       <div className="law-grid">
         {laws.map((law) => (
           <div key={law.document_name} className="law-tile" onClick={() => openLaw(law)}>

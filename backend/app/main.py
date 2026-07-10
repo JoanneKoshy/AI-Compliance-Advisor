@@ -3,10 +3,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from pathlib import Path
+from typing import Optional
 import uuid
 
 from app.core.pipeline import run_pipeline
-from app.core.knowledge_base import list_laws, get_law_summary, ask_about_law
+from app.core.knowledge_base import list_laws, get_law_summary, ask_about_law, get_filter_options
+from app.core.dashboard import get_dashboard_stats
 from app.reports.pdf_generator import generate_pdf_report
 from app.config import settings
 
@@ -52,8 +54,18 @@ async def analyze_pdf(request: ProjectRequest):
 
 
 @app.get("/laws")
-async def get_laws():
-    return list_laws()
+async def get_laws(
+    keyword: Optional[str] = None,
+    country: Optional[str] = None,
+    industry: Optional[str] = None,
+    category: Optional[str] = None,
+):
+    return list_laws(keyword=keyword, country=country, industry=industry, category=category)
+
+
+@app.get("/laws/filter-options")
+async def filter_options():
+    return get_filter_options()
 
 
 @app.get("/laws/{document_name}/summary")
@@ -64,3 +76,8 @@ async def law_summary(document_name: str):
 @app.post("/laws/{document_name}/ask")
 async def law_ask(document_name: str, request: QuestionRequest):
     return ask_about_law(document_name, request.question)
+
+
+@app.get("/dashboard")
+async def dashboard():
+    return get_dashboard_stats()

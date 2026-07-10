@@ -12,23 +12,6 @@ Describe your project in plain English and get a structured compliance report ch
 
 ---
 
-## Table of Contents
-
-- [Overview](#overview)
-- [Features](#features)
-- [Architecture](#architecture)
-- [Tech Stack](#tech-stack)
-- [Prerequisites](#prerequisites)
-- [Getting Started](#getting-started)
-  - [Backend Setup](#backend-setup)
-  - [Frontend Setup](#frontend-setup)
-- [API Reference](#api-reference)
-- [Project Structure](#project-structure)
-- [Design Notes](#design-notes)
-- [Known Limitations & Roadmap](#known-limitations--roadmap)
-
----
-
 ## Overview
 
 AI Compliance Advisor takes a natural-language description of an AI or tech project, understands what it does and where it operates, then reasons about which regulations apply and what obligations, risks, and gaps you need to address. The result is a structured, source-grounded compliance report — available as JSON in an executive dashboard or as a downloadable PDF.
