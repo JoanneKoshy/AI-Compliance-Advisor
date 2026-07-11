@@ -6,11 +6,9 @@ const BASE_URL = "http://127.0.0.1:8000";
 
 export default function KnowledgeBase() {
   const [laws, setLaws] = useState([]);
-  const [filterOptions, setFilterOptions] = useState({ countries: [], industries: [], categories: [], ai_capabilities: [] });
+  const [filterOptions, setFilterOptions] = useState({ countries: [], ai_capabilities: [] });
   const [keyword, setKeyword] = useState("");
   const [country, setCountry] = useState("");
-  const [industry, setIndustry] = useState("");
-  const [category, setCategory] = useState("");
   const [aiCapability, setAiCapability] = useState("");
   const [loadingLaws, setLoadingLaws] = useState(true);
   const [showUpload, setShowUpload] = useState(false);
@@ -31,8 +29,6 @@ export default function KnowledgeBase() {
     const params = new URLSearchParams();
     if (keyword) params.append("keyword", keyword);
     if (country) params.append("country", country);
-    if (industry) params.append("industry", industry);
-    if (category) params.append("category", category);
     if (aiCapability) params.append("ai_capability", aiCapability);
 
     fetch(`${BASE_URL}/laws?${params.toString()}`)
@@ -40,7 +36,7 @@ export default function KnowledgeBase() {
       .then(setLaws)
       .catch(console.error)
       .finally(() => setLoadingLaws(false));
-  }, [keyword, country, industry, category, aiCapability]);
+  }, [keyword, country, aiCapability]);
 
   useEffect(() => {
     const timeout = setTimeout(loadLaws, 300);
@@ -82,7 +78,7 @@ export default function KnowledgeBase() {
   }
 
   function clearFilters() {
-    setKeyword(""); setCountry(""); setIndustry(""); setCategory(""); setAiCapability("");
+    setKeyword(""); setCountry(""); setAiCapability("");
   }
 
   if (selectedLaw) {
@@ -197,19 +193,11 @@ export default function KnowledgeBase() {
           <option value="">All Countries</option>
           {filterOptions.countries.map(c => <option key={c} value={c}>{c}</option>)}
         </select>
-        <select value={industry} onChange={(e) => setIndustry(e.target.value)}>
-          <option value="">All Industries</option>
-          {filterOptions.industries.map(i => <option key={i} value={i}>{i}</option>)}
-        </select>
-        <select value={category} onChange={(e) => setCategory(e.target.value)}>
-          <option value="">All Topics</option>
-          {filterOptions.categories.map(c => <option key={c} value={c}>{c}</option>)}
-        </select>
         <select value={aiCapability} onChange={(e) => setAiCapability(e.target.value)}>
           <option value="">All AI Capabilities</option>
           {filterOptions.ai_capabilities.map(c => <option key={c} value={c} style={{ textTransform: "capitalize" }}>{c}</option>)}
         </select>
-        {(keyword || country || industry || category || aiCapability) && (
+        {(keyword || country || aiCapability) && (
           <button className="btn-secondary" onClick={clearFilters} style={{ marginTop: 0 }}>Clear</button>
         )}
       </div>

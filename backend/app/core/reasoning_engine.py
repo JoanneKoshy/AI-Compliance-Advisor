@@ -23,6 +23,20 @@ CRITICAL RULES — follow these strictly:
    key_obligations, risks_identified — and note this in "gaps".
 4. Never fabricate a regulation name, article number, or legal requirement that is not directly
    supported by the text in the excerpts.
+5. NAMING REGULATIONS:
+   - Every excerpt is labeled with its actual country/region.
+   - Don't attach a law's name to a different country than the one it's labeled with,
+     even if you recognize that name as a real law from somewhere else.
+   - If you're not sure of the official title, use the plain document name instead
+     of guessing a fancier-sounding one.
+6. COVERAGE — DO NOT SKIP LAWS:
+   - You will be given a list of every DISTINCT regulation present in the excerpts, each with its
+     country/region label.
+   - Go through this list ONE BY ONE and decide, for each individual law, whether it applies to
+     this project.
+   - Do not stop after covering one or two laws from a country just because that country has been
+     "addressed" — a country with multiple laws in the excerpts needs each of its laws evaluated
+     separately.
 
 Respond ONLY in valid JSON, no markdown fences, with this exact structure:
 {
@@ -34,6 +48,20 @@ Respond ONLY in valid JSON, no markdown fences, with this exact structure:
 """
 
 
+def _distinct_regulations_block(chunks: list[dict]) -> str:
+    seen = {}
+    for c in chunks:
+        meta = c["metadata"]
+        seen[meta["document_name"]] = meta["country_region"]
+    lines = [f"{name} ({region})" for name, region in seen.items()]
+    return (
+        f"The excerpts below come from these {len(lines)} distinct regulation(s): "
+        + ", ".join(lines)
+        + ". Go through this list ONE BY ONE and decide, for each, whether it applies — "
+        "don't skip any just because another law from the same country got more attention."
+    )
+
+
 def build_context_block(chunks: list[dict]) -> str:
     if not chunks:
         return "NO RELEVANT EXCERPTS WERE RETRIEVED FROM THE KNOWLEDGE BASE."
@@ -41,20 +69,25 @@ def build_context_block(chunks: list[dict]) -> str:
     for c in chunks:
         meta = c["metadata"]
         blocks.append(
-            f"[Source: {meta['document_name']} | {meta['country_region']} | {meta['category']}]\n{c['text']}"
+            f"[Source: {meta['document_name']} | Country/Region: {meta['country_region']} | Category: {meta['category']}]\n{c['text']}"
         )
     return "\n\n---\n\n".join(blocks)
 
 
 def run_reasoning(profile: dict, chunks: list[dict]) -> dict:
     context = build_context_block(chunks)
+    regulations_summary = _distinct_regulations_block(chunks) if chunks else "No regulations were retrieved."
+
     user_prompt = f"""PROJECT PROFILE:
 {json.dumps(profile, indent=2)}
+
+{regulations_summary}
 
 RETRIEVED LEGAL EXCERPTS FROM KNOWLEDGE BASE:
 {context}
 
-Analyze this project using ONLY the excerpts above. Respond in the exact JSON structure specified."""
+Analyze this project using ONLY the excerpts above. Evaluate every distinct regulation listed,
+one by one. Respond in the exact JSON structure specified."""
 
     response = client.chat.completions.create(
         model=settings.azure_chat_deployment,

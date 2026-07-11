@@ -1,0 +1,11 @@
+﻿venv/
+__pycache__/
+*.pyc
+.env
+
+# Generated vector store, audit logs, generated PDF reports —
+# all regenerable via `python -m app.rag.ingest`, changes every run,
+# causes needless merge conflicts if committed.
+data/processed/chroma_db/
+data/processed/audit_log.jsonl
+data/processed/reports/
